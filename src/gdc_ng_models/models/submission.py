@@ -44,6 +44,13 @@ class TransactionLog(Base):
             Index(f"{tbl}_submitter_idx", "submitter"),
             Index(f"{tbl}_created_datetime_idx", "created_datetime"),
             Index(f"{tbl}_project_id_idx2", cls.program + "-" + cls.project),
+            # Composite index of project id and created_datetime.
+            # This serves the submission portal project navigation
+            Index(
+                f"{tbl}_project_id_created_idx",
+                cls.program + "-" + cls.project,
+                cls.created_datetime.desc(),
+            ),
         )
 
     def __repr__(self) -> str:

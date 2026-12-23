@@ -34,3 +34,30 @@ def test__transaction_log_project_id__matches_expression_index() -> None:
 
     assert render(submission.TransactionLog.project_id) == render(index.expressions[0])
     assert "||" in render(submission.TransactionLog.project_id)
+
+
+def test__transaction_log__project_id_created_index_matches_latest_log_query() -> None:
+    """DEV-4593 This allows each project in the display to get the 'Last Updated' time quickly.
+
+    The composite index must lead with the `project_id` expression and sort
+    by `created_datetime DESC` so `ORDER BY created_datetime DESC LIMIT 1` is
+    served by a single index probe.
+
+    """
+    index = next(
+        idx
+        for idx in submission.TransactionLog.__table__.indexes
+        if idx.name == "transaction_logs_project_id_created_idx"
+    )
+
+    def render(expression) -> str:
+        return str(
+            expression.compile(
+                dialect=postgresql.dialect(),
+                compile_kwargs={"literal_binds": True},
+            )
+        )
+
+    project_id_expr, created_expr = index.expressions
+    assert render(project_id_expr) == render(submission.TransactionLog.project_id)
+    assert render(created_expr) == "transaction_logs.created_datetime DESC"
