@@ -14,7 +14,6 @@ from sqlalchemy import (
     Integer,
     Sequence,
     Text,
-    func,
     text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
@@ -44,14 +43,13 @@ class TransactionLog(Base):
             Index(f"{tbl}_state_idx", "state"),
             Index(f"{tbl}_submitter_idx", "submitter"),
             Index(f"{tbl}_created_datetime_idx", "created_datetime"),
-            Index(f"{tbl}_project_id_idx", cls.program + "-" + cls.project),
+            Index(f"{tbl}_project_id_idx2", cls.program + "-" + cls.project),
         )
 
     def __repr__(self) -> str:
         return f"<TransactionLog({self.id}, {self.created_datetime})>"
 
     def to_json(self, fields=None):
-
         fields = fields or set()
         # Source fields
         existing_fields = [c.name for c in self.__table__.c] + ["entities", "documents"]
@@ -141,7 +139,9 @@ class TransactionLog(Base):
 
     @project_id.expression
     def project_id(cls):  # noqa: N805
-        return func.concat(cls.program, "-", cls.project)
+        # Renders `program || '-' || project`, to use the matching db expression index
+        # `transaction_logs_project_id_idx2`;
+        return cls.program + "-" + cls.project
 
     created_datetime = Column(
         DateTime(timezone=True),
